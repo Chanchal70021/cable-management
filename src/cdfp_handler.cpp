@@ -4,9 +4,17 @@
 #include "utils.hpp"
 
 #include <phosphor-logging/lg2.hpp>
+#include <string>
+#include <utility>
+#include <xyz/openbmc_project/Common/error.hpp>
 
 namespace cable
 {
+
+CdfpHandler::CdfpHandler(std::shared_ptr<ConfigMgr> configMgr) :
+    configMgr(std::move(configMgr))
+{
+}
 
 std::expected<bool, ErrorCode> CdfpHandler::cdfp0CableDetected() noexcept
 {
@@ -136,6 +144,38 @@ std::expected<bool, ErrorCode> CdfpHandler::cdfp1CableDetected() noexcept
     }
 
     return true;
+}
+
+types::CableValidationResults
+    CdfpHandler::validateCdfpCables([[maybe_unused]] const std::string& scope)
+        const
+{
+    // Read this BMC's own role. If the role can't be read, refuse rather than
+    // assume anything.
+    const auto roleRes = utils::getBmcRole();
+    if (!roleRes)
+    {
+        lg2::error(
+            "Failed to determine BMC role; refusing CDFP validation: {ERR}",
+            "ERR", utils::getErrorCodeMsg(roleRes.error()));
+        throw sdbusplus::xyz::openbmc_project::Common::Error::
+            UnsupportedRequest();
+    }
+
+    // TODO: Passive BMC check disabled so that cables can be validated from
+    // both BMCs. Revisit whether it is needed.
+    //
+    // if (roleRes.value() == constants::rolePassive)
+    // {
+    //     lg2::error("CDFP cable validation is not allowed on a passive BMC");
+    //     throw sdbusplus::xyz::openbmc_project::Common::Error::
+    //         UnsupportedRequest();
+    // }
+
+    // TODO: Throw UnsupportedRequest for system/unknown scope, and for a node
+    // scope that does not match the BMC position (until remote BMC GPIO access
+    // is available). Then validate the cables and return the results.
+    return {};
 }
 
 } // namespace cable

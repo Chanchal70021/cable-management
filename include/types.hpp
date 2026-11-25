@@ -4,7 +4,9 @@
 #include <cstdint>
 #include <limits>
 #include <string>
+#include <tuple>
 #include <variant>
+#include <vector>
 
 namespace cable::types
 {
@@ -35,5 +37,23 @@ enum class VpdCollectionMode
     FILE_MODE,
     DEFAULT_MODE = HARDWARE_MODE
 };
+
+/**
+ * @brief One end of a cable: the com.ibm.Cables ChassisIndex string (e.g.
+ *        "com.ibm.Cables.ChassisIndex.Chassis1") and the expanded location
+ *        code of the port the cable connects to.
+ */
+using CableEnd = std::tuple<std::string, std::string>;
+
+/**
+ * @brief Validation result for one cable: the com.ibm.Cables Result string
+ *        (e.g. "com.ibm.Cables.Result.Success"), uplink end and downlink end.
+ */
+using CableValidationResult = std::tuple<std::string, CableEnd, CableEnd>;
+
+/**
+ * @brief List of cable validation results.
+ */
+using CableValidationResults = std::vector<CableValidationResult>;
 
 } // namespace cable::types

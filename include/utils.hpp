@@ -21,6 +21,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <variant>
 #include <vector>
 
 namespace cable::utils
@@ -47,6 +48,9 @@ inline std::string_view getErrorCodeMsg(const ErrorCode& code) noexcept
             {ErrorCode::FAR_END_FAILED, "downlink detection failed"},
             {ErrorCode::NEAR_END_FAILED, "uplink detection failed"},
             {ErrorCode::CABLE_STATUS_UNKNOWN, "failed to detect cable status"},
+            {ErrorCode::BMC_ROLE_READ_FAILED, "failed to read the BMC role"},
+            {ErrorCode::INVALID_DBUS_TYPE,
+             "D-Bus value is not of the expected type"},
             {ErrorCode::SYS_CMD_FAILED, "system command failed"},
             {ErrorCode::FIELD_MODE_READ_FAILED,
              "failed to read or parse fieldmode u-boot variable"},
@@ -114,6 +118,31 @@ inline std::expected<types::DbusVariantType, ErrorCode> readDbusProperty(
             e.what());
         return std::unexpected(ErrorCode::STANDARD_EXCEPTION);
     }
+}
+
+/**
+ * @brief Get this BMC's role.
+ *
+ * @return The role of the BMC on success, or an ErrorCode on failure.
+ */
+inline std::expected<std::string, ErrorCode> getBmcRole() noexcept
+{
+    const auto role = readDbusProperty(
+        constants::redundancyService, constants::redundancyObjectPath,
+        constants::redundancyInterface, constants::roleProperty);
+
+    if (!role)
+    {
+        return std::unexpected(ErrorCode::BMC_ROLE_READ_FAILED);
+    }
+
+    const auto* roleValue = std::get_if<std::string>(&role.value());
+    if (roleValue == nullptr)
+    {
+        return std::unexpected(ErrorCode::INVALID_DBUS_TYPE);
+    }
+
+    return *roleValue;
 }
 
 /**

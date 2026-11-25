@@ -24,4 +24,11 @@ constexpr auto cdfp1GpioPresRightP = "CDFP1_PRES_RIGHT_P";
 
 // GPIO line name for BMC position (SLED ID)
 constexpr auto huygensSysBmcPosGpio = "SLED_ID";
+
+constexpr auto redundancyService = "xyz.openbmc_project.State.BMC.Redundancy";
+constexpr auto redundancyObjectPath = "/xyz/openbmc_project/state/bmc0";
+constexpr auto redundancyInterface = "xyz.openbmc_project.State.BMC.Redundancy";
+constexpr auto roleProperty = "Role";
+constexpr auto rolePassive =
+    "xyz.openbmc_project.State.BMC.Redundancy.Role.Passive";
 } // namespace cable::constants

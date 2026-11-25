@@ -1,12 +1,12 @@
 #pragma once
 
+#include "cdfp_handler.hpp"
 #include "config_manager.hpp"
 #include "constants.hpp"
 #include "types.hpp"
 
-#include <sdbusplus/asio/object_server.hpp>
-
 #include <memory>
+#include <sdbusplus/asio/object_server.hpp>
 
 namespace cable
 {
@@ -57,6 +57,9 @@ class Manager
      * @note ToDo: Log a PEL on failure.
      */
     void initConfigMgr();
+
+    /** @brief CDFP cable handler instance. */
+    std::unique_ptr<CdfpHandler> cdfpHandler;
 
     /**
      * @brief Read the BMC position from the inventory path and return it
