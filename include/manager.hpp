@@ -60,22 +60,6 @@ class Manager
 
     /** @brief CDFP cable handler instance. */
     std::unique_ptr<CdfpHandler> cdfpHandler;
-
-    /**
-     * @brief Read the BMC position from the inventory path and return it
-     *        to the D-Bus caller.
-     *
-     * @return types::BmcPosition::POSITION_0, types::BmcPosition::POSITION_1,
-     *         or types::BmcPosition::INVALID_VALUE if the position cannot be
-     *         determined.
-     *
-     * @throws sdbusplus::xyz::openbmc_project::Common::Error::ResourceNotFound
-     *         if the D-Bus call fails or the position property cannot be read.
-     *
-     * @note   ToDo: The API may be extended to re-detect the BMC position if
-     * required.
-     */
-    types::BmcPosition getBmcPosition();
 };
 
 } // namespace cable

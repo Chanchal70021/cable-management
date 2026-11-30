@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <expected>
@@ -21,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -143,6 +145,39 @@ inline std::expected<std::string, ErrorCode> getBmcRole() noexcept
     }
 
     return *roleValue;
+}
+
+/**
+ * @brief Get this BMC's position from the inventory.
+ *
+ * @return BMC position on success, INVALID_VALUE on failure.
+ */
+inline types::BmcPosition getBmcPosition() noexcept
+{
+    const auto result =
+        readDbusProperty(constants::pimService, constants::systemVpdInvPath,
+                         constants::positionInterface, "Position");
+
+    if (!result)
+    {
+        return types::BmcPosition::INVALID_VALUE;
+    }
+
+    const auto* pos = std::get_if<uint64_t>(&result.value());
+    if (pos == nullptr)
+    {
+        return types::BmcPosition::INVALID_VALUE;
+    }
+
+    if (*pos == std::to_underlying(types::BmcPosition::POSITION_0) ||
+        *pos == std::to_underlying(types::BmcPosition::POSITION_1))
+    {
+        return static_cast<types::BmcPosition>(*pos);
+    }
+
+    lg2::error("Invalid BMC position value '{VALUE}' read from D-Bus", "VALUE",
+               *pos);
+    return types::BmcPosition::INVALID_VALUE;
 }
 
 /**
