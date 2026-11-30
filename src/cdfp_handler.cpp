@@ -172,9 +172,65 @@ types::CableValidationResults
     //         UnsupportedRequest();
     // }
 
-    // TODO: Throw UnsupportedRequest for system/unknown scope, and for a node
-    // scope that does not match the BMC position (until remote BMC GPIO access
-    // is available). Then validate the cables and return the results.
+    // Get the BMC position before any scope processing.
+    const auto position = utils::getBmcPosition();
+    if (position == types::BmcPosition::INVALID_VALUE)
+    {
+        lg2::error(
+            "Failed to determine BMC position; refusing CDFP validation");
+        throw sdbusplus::xyz::openbmc_project::Common::Error::
+            UnsupportedRequest();
+    }
+
+    if (scope == constants::scopeSystem)
+    {
+        // TODO: Support the system scope once GPIO access to the other node
+        // is available. Only this section needs to change then.
+        lg2::error("CDFP validation for the system scope is not supported");
+        throw sdbusplus::xyz::openbmc_project::Common::Error::
+            UnsupportedRequest();
+    }
+
+    if (scope != constants::scopeNode0 && scope != constants::scopeNode1)
+    {
+        lg2::error("Unsupported CDFP validation scope '{SCOPE}'", "SCOPE",
+                   scope);
+        throw sdbusplus::xyz::openbmc_project::Common::Error::
+            UnsupportedRequest();
+    }
+
+    if (scope == constants::scopeNode0)
+    {
+        if (position != types::BmcPosition::POSITION_0)
+        {
+            // TODO: Add support for validating the cables of the remote BMC
+            // node once GPIO access to it is available.
+            lg2::error("Unsupported CDFP validation scope '{SCOPE}'", "SCOPE",
+                       scope);
+            throw sdbusplus::xyz::openbmc_project::Common::Error::
+                UnsupportedRequest();
+        }
+    }
+
+    if (scope == constants::scopeNode1)
+    {
+        if (position != types::BmcPosition::POSITION_1)
+        {
+
+            // TODO: Add support for validating the cables of the remote BMC
+            // node once GPIO access to it is available.
+            lg2::error("Unsupported CDFP validation scope '{SCOPE}'", "SCOPE",
+                       scope);
+            throw sdbusplus::xyz::openbmc_project::Common::Error::
+                UnsupportedRequest();
+        }
+    }
+
+    // TODO: Validate the CDFP cables of the node and return the result of
+    // each cable.
+    lg2::info("CDFP cable validation for scope '{SCOPE}': implementation in "
+              "progress",
+              "SCOPE", scope);
     return {};
 }
 

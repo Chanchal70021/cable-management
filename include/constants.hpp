@@ -31,4 +31,9 @@ constexpr auto redundancyInterface = "xyz.openbmc_project.State.BMC.Redundancy";
 constexpr auto roleProperty = "Role";
 constexpr auto rolePassive =
     "xyz.openbmc_project.State.BMC.Redundancy.Role.Passive";
+
+// com.ibm.Cables Scope values
+constexpr auto scopeNode0 = "com.ibm.Cables.Scope.Node0";
+constexpr auto scopeNode1 = "com.ibm.Cables.Scope.Node1";
+constexpr auto scopeSystem = "com.ibm.Cables.Scope.System";
 } // namespace cable::constants
