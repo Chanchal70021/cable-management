@@ -2,14 +2,14 @@
 
 #include "manager.hpp"
 
+#include "cdfp_handler.hpp"
 #include "constants.hpp"
 #include "utils.hpp"
 
 #include <phosphor-logging/lg2.hpp>
-#include <xyz/openbmc_project/Common/error.hpp>
-
 #include <string>
 #include <vector>
+#include <xyz/openbmc_project/Common/error.hpp>
 
 namespace cable
 {
@@ -19,19 +19,16 @@ Manager::Manager(sdbusplus::asio::object_server& objectServer) :
         objectServer.add_interface(constants::rootPath, constants::serviceName))
 {
     initConfigMgr();
+    cdfpHandler = std::make_unique<CdfpHandler>(configMgr);
 
     interface->register_method("GetBmcPosition", [this]() {
         return static_cast<size_t>(getBmcPosition());
     });
 
-    interface->register_method("ValidateCdfpCables",
-                               [](const std::string& /*scope*/) {
-                                   // TODO: This is where the cdfp1CableDetected
-                                   // API will be consumed. This is where config
-                                   // manager class's getParsedJson API will be
-                                   // consumed.
-                                   return std::vector<std::string>{};
-                               });
+    interface->register_method(
+        "ValidateCdfpCables", [this](const std::string& scope) {
+            return cdfpHandler->validateCdfpCables(scope);
+        });
 
     interface->initialize();
 
@@ -39,7 +36,9 @@ Manager::Manager(sdbusplus::asio::object_server& objectServer) :
               "PATH", constants::rootPath, "IFACE", constants::serviceName);
 }
 
-Manager::~Manager() {}
+Manager::~Manager()
+{
+}
 
 void Manager::initConfigMgr()
 {

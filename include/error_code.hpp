@@ -24,6 +24,8 @@ enum class ErrorCode
     FIELD_MODE_READ_FAILED, ///< Failed to read the u-boot fieldmode variable.
     VPD_MODE_READ_FAILED,   ///< Failed to read or parse the u-boot vpdmode variable.
     UBOOT_VARIABLE_NOT_FOUND, ///< The requested u-boot variable is not found.
+    BMC_ROLE_READ_FAILED,     ///< Failed to read the BMC role.
+    INVALID_DBUS_TYPE,        ///< A D-Bus value is not of the expected type.
 };
 
 } // namespace cable
