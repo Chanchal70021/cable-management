@@ -72,6 +72,13 @@ class ConfigMgr
     void validateCableArray(const nlohmann::json& cableArray,
                             std::string_view context) const;
 
+    /**
+     * @brief Validate mandatory tags of a cable object.
+     *
+     * @param[in] cableJson JSON object for one cable.
+     */
+    void validateMandatoryTags(const nlohmann::json& cableJson) const;
+
     nlohmann::json parsedCableJson;
 };
 

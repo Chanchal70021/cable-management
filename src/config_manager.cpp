@@ -128,9 +128,96 @@ void ConfigMgr::validateCableArray(const nlohmann::json& cableArray,
                             context)};
         }
 
-        // TODO: Add validation for mandatory tags (id, inventory_Path,
-        // interfaces)
-        // TODO: Add validation for cable ends (uplink, downlink)
+        validateMandatoryTags(cableEntry);
+    }
+}
+
+void ConfigMgr::validateMandatoryTags(const nlohmann::json& cableJson) const
+{
+    // Check mandatory field: id (must be string)
+    if (!cableJson.contains("id"))
+    {
+        throw std::runtime_error{
+            "JSON validation failed: Cable missing required 'id' field"};
+    }
+    if (!cableJson["id"].is_string())
+    {
+        throw std::runtime_error{
+            "JSON validation failed: Cable 'id' field must be a string"};
+    }
+
+    // Check mandatory field: inventory_Path (must be string)
+    if (!cableJson.contains("inventory_Path"))
+    {
+        throw std::runtime_error{
+            "JSON validation failed: Cable missing required 'inventory_Path' "
+            "field"};
+    }
+    if (!cableJson["inventory_Path"].is_string())
+    {
+        throw std::runtime_error{
+            "JSON validation failed: 'inventory_Path' field must be a string"};
+    }
+
+    // Check mandatory field: interfaces (must be object mapping to property
+    // objects)
+    if (!cableJson.contains("interfaces"))
+    {
+        throw std::runtime_error{"JSON validation failed: Cable missing "
+                                 "required 'interfaces' field"};
+    }
+    if (!cableJson["interfaces"].is_object())
+    {
+        throw std::runtime_error{"JSON validation failed: Cable 'interfaces' "
+                                 "field must be an object"};
+    }
+
+    for (const auto& [ifaceName, ifaceProps] : cableJson["interfaces"].items())
+    {
+        if (!ifaceProps.is_object())
+        {
+            throw std::runtime_error{std::format(
+                "JSON validation failed: Properties map for interface '{}' "
+                "must be an object",
+                ifaceName)};
+        }
+    }
+
+    // Check mandatory cable ends: uplink and downlink (must be objects with
+    // string inventory_Path)
+    for (const auto& endKey : {"uplink", "downlink"})
+    {
+        if (!cableJson.contains(endKey))
+        {
+            throw std::runtime_error{std::format(
+                "JSON validation failed: Cable missing required '{}' field",
+                endKey)};
+        }
+
+        const auto& endObj = cableJson[endKey];
+        if (!endObj.is_object())
+        {
+            throw std::runtime_error{std::format(
+                "JSON validation failed: Cable '{}' field must be an object",
+                endKey)};
+        }
+
+        if (!endObj.contains("inventory_Path"))
+        {
+            throw std::runtime_error{
+                std::format("JSON validation failed: '{}' missing required "
+                            "'inventory_Path' "
+                            "field",
+                            endKey)};
+        }
+
+        if (!endObj["inventory_Path"].is_string())
+        {
+            throw std::runtime_error{std::format(
+                "JSON validation failed: '{}' 'inventory_Path' field must be a "
+                "string",
+                endKey)};
+        }
     }
 }
 
