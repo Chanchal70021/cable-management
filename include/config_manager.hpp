@@ -1,18 +1,19 @@
 #pragma once
 
 #include <nlohmann/json.hpp>
-
 #include <string>
+#include <string_view>
 
 namespace cable
 {
 
 /**
  * @class ConfigMgr
- * @brief Reads and parses the cable configuration JSON file.
+ * @brief Reads, parses, and validates the cable configuration JSON file.
  *
- * The JSON is parsed once, in the constructor, and held for the lifetime of
- * the object. Other components obtain it through getParsedJson().
+ * The JSON is parsed and validated once, in the constructor, and held for
+ * the lifetime of the object. Other components obtain it through
+ * getParsedJson().
  */
 class ConfigMgr
 {
@@ -24,11 +25,12 @@ class ConfigMgr
     ConfigMgr& operator=(ConfigMgr&&) = delete;
 
     /**
-     * @brief Construct a ConfigMgr and parse the given JSON file.
+     * @brief Construct a ConfigMgr and parse/validate the given JSON file.
      *
      * @param[in] jsonPath  Path to the cable configuration JSON file.
      *
-     * @throws std::runtime_error if the file cannot be opened.
+     * @throws std::runtime_error if the file cannot be opened or fails
+     * validation.
      * @throws nlohmann::json::parse_error if the file is not valid JSON.
      */
     explicit ConfigMgr(const std::string& jsonPath);
@@ -37,6 +39,17 @@ class ConfigMgr
      * @brief ConfigMgr Destructor.
      */
     ~ConfigMgr() = default;
+
+    /**
+     * @brief Validate the cable configuration JSON structure and mandatory
+     * fields.
+     *
+     * @param[in] jsonObj Parsed JSON object to validate.
+     *
+     * @throws std::runtime_error if validation fails on any required field or
+     * structure.
+     */
+    void validateConfigJson(const nlohmann::json& jsonObj) const;
 
     /**
      * @brief Get the parsed configuration JSON.
@@ -50,6 +63,15 @@ class ConfigMgr
     }
 
   private:
+    /**
+     * @brief Validate an array of cable JSON objects.
+     *
+     * @param[in] cableArray Array of cable JSON objects.
+     * @param[in] context    Context identifier (e.g. cable type or position).
+     */
+    void validateCableArray(const nlohmann::json& cableArray,
+                            std::string_view context) const;
+
     nlohmann::json parsedCableJson;
 };
 
