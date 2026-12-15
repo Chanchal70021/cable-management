@@ -18,6 +18,7 @@
                 },
                 "uplink": {
                     "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0/uplink",
+                    "node": "0",
                     "presence": {
                         "gpio": {
                             "Pin_name": "CDFP0_NE_CABLE_PRES_N",
@@ -64,6 +65,7 @@
                 },
                 "uplink": {
                     "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp1/uplink",
+                    "node": "0",
                     "presence": {
                         "gpio": {
                             "Pin_name": "CDFP1_NE_CABLE_PRES_N",
@@ -112,6 +114,7 @@
                 },
                 "uplink": {
                     "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0/uplink",
+                    "node": "1",
                     "presence": {
                         "gpio": {
                             "Pin_name": "CDFP0_NE_CABLE_PRES_N",
@@ -158,6 +161,7 @@
                 },
                 "uplink": {
                     "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp1/uplink",
+                    "node": "1",
                     "presence": {
                         "gpio": {
                             "Pin_name": "CDFP1_NE_CABLE_PRES_N",
