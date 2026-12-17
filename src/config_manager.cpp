@@ -26,6 +26,56 @@ ConfigMgr::ConfigMgr(const std::string& jsonPath)
     }
 
     validateConfigJson(parsedCableJson);
+    buildCableMap();
+}
+
+void ConfigMgr::buildCableMap()
+{
+    // The JSON is already validated, so every cable type is either a list of
+    // cables or an object of position key -> list of cables.
+    for (const auto& [cableType, typeData] : parsedCableJson.items())
+    {
+        if (typeData.is_array())
+        {
+            addCables(cableType, typeData);
+            continue;
+        }
+
+        for (const auto& [posKey, posData] : typeData.items())
+        {
+            addCables(cableType, posData);
+        }
+    }
+}
+
+void ConfigMgr::addCables(const std::string& cableType,
+                          const nlohmann::json& cableArray)
+{
+    for (const auto& cable : cableArray)
+    {
+        cableTopologyMap[cableType][cable["scope"].get<std::string>()]
+            .push_back(cable);
+    }
+}
+
+const std::vector<nlohmann::json>& ConfigMgr::getCables(
+    const std::string& cableType, const std::string& scope) const noexcept
+{
+    static const std::vector<nlohmann::json> noCables;
+
+    const auto typeIt = cableTopologyMap.find(cableType);
+    if (typeIt == cableTopologyMap.end())
+    {
+        return noCables;
+    }
+
+    const auto scopeIt = typeIt->second.find(scope);
+    if (scopeIt == typeIt->second.end())
+    {
+        return noCables;
+    }
+
+    return scopeIt->second;
 }
 
 void ConfigMgr::validateConfigJson(const nlohmann::json& jsonObj) const
@@ -134,6 +184,19 @@ void ConfigMgr::validateCableArray(const nlohmann::json& cableArray,
 
 void ConfigMgr::validateMandatoryTags(const nlohmann::json& cableJson) const
 {
+    // Check mandatory field: scope (must be string; the number of nodes is
+    // not fixed, so the value is not checked against a list)
+    if (!cableJson.contains("scope"))
+    {
+        throw std::runtime_error{
+            "JSON validation failed: Cable missing required 'scope' field"};
+    }
+    if (!cableJson["scope"].is_string())
+    {
+        throw std::runtime_error{
+            "JSON validation failed: Cable 'scope' field must be a string"};
+    }
+
     // Check mandatory field: id (must be string)
     if (!cableJson.contains("id"))
     {

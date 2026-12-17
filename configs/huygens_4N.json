@@ -3,6 +3,7 @@
         "0": [
             {
                 "id": "0",
+                "scope": "com.ibm.Cables.Scope.Node0",
                 "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0",
                 "presence": {
                     "Pin_name": "CDFP0_PRES_LEFT_N",
@@ -49,6 +50,7 @@
             },
             {
                 "id": "1",
+                "scope": "com.ibm.Cables.Scope.Node0",
                 "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp1",
                 "presence": {
                     "Pin_name": "CDFP1_PRES_RIGHT_P",
@@ -97,6 +99,7 @@
         "1": [
             {
                 "id": "0",
+                "scope": "com.ibm.Cables.Scope.Node1",
                 "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0",
                 "presence": {
                     "Pin_name": "CDFP0_PRES_LEFT_N",
@@ -143,6 +146,7 @@
             },
             {
                 "id": "1",
+                "scope": "com.ibm.Cables.Scope.Node1",
                 "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp1",
                 "presence": {
                     "Pin_name": "CDFP1_PRES_RIGHT_P",

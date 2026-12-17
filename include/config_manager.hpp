@@ -3,6 +3,8 @@
 #include <nlohmann/json.hpp>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <vector>
 
 namespace cable
 {
@@ -13,7 +15,8 @@ namespace cable
  *
  * The JSON is parsed and validated once, in the constructor, and held for
  * the lifetime of the object. Other components obtain it through
- * getParsedJson().
+ * getParsedJson(). The cable map is built once, in the constructor, by cable
+ * type followed by scope, and is queried through getCables().
  */
 class ConfigMgr
 {
@@ -62,7 +65,37 @@ class ConfigMgr
         return parsedCableJson;
     }
 
+    /**
+     * @brief Get the cables of a cable type that belong to a scope.
+     *
+     * The scope of a cable is its mandatory 'scope' field.
+     *
+     * @param[in] cableType Cable type, i.e. the top-level JSON key (e.g.
+     *                      "CDFP").
+     * @param[in] scope     Scope string (e.g. "com.ibm.Cables.Scope.Node0").
+     *
+     * @return The JSON objects of the matching cables, or an empty vector if
+     *         there are none. Valid for the lifetime of this object.
+     */
+    const std::vector<nlohmann::json>& getCables(
+        const std::string& cableType, const std::string& scope) const noexcept;
+
   private:
+    /**
+     * @brief Build the cable map, by cable type followed by scope, from the
+     *        validated JSON.
+     */
+    void buildCableMap();
+
+    /**
+     * @brief Add the cables of one list to the cable map, by their 'scope'.
+     *
+     * @param[in] cableType   Cable type the cables belong to.
+     * @param[in] cableArray  Array of validated cable JSON objects.
+     */
+    void addCables(const std::string& cableType,
+                   const nlohmann::json& cableArray);
+
     /**
      * @brief Validate an array of cable JSON objects.
      *
@@ -80,6 +113,12 @@ class ConfigMgr
     void validateMandatoryTags(const nlohmann::json& cableJson) const;
 
     nlohmann::json parsedCableJson;
+
+    /// Cable map: cable JSON objects by cable type, followed by scope.
+    std::unordered_map<std::string,
+                       std::unordered_map<std::string,
+                                          std::vector<nlohmann::json>>>
+        cableTopologyMap;
 };
 
 } // namespace cable
