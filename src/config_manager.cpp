@@ -1,7 +1,11 @@
 #include "config_manager.hpp"
 
+#include "constants.hpp"
+
 #include <format>
 #include <fstream>
+#include <optional>
+#include <phosphor-logging/lg2.hpp>
 #include <stdexcept>
 
 namespace cable
@@ -26,6 +30,62 @@ ConfigMgr::ConfigMgr(const std::string& jsonPath)
     }
 
     validateConfigJson(parsedCableJson);
+    buildCableMap();
+}
+
+void ConfigMgr::buildCableMap()
+{
+    // The JSON is already validated, so every cable type is either a list of
+    // cables or an object of position key -> list of cables.
+    for (const auto& [cableType, cableData] : parsedCableJson.items())
+    {
+        if (cableData.is_array())
+        {
+            populateCableMap(cableType, cableData);
+            continue;
+        }
+
+        for (const auto& posBasedCableData : cableData)
+        {
+            populateCableMap(cableType, posBasedCableData);
+        }
+    }
+}
+
+void ConfigMgr::populateCableMap(const std::string& cableType,
+                                 const nlohmann::json& cableArray)
+{
+    // The optional 'node' of an end. An end with no 'node' is not on a node.
+    const auto getNodeScope = [](const nlohmann::json& cableEndJsonObj)
+        -> std::optional<std::string> {
+        const auto nodeIt = cableEndJsonObj.find("node");
+        if (nodeIt == cableEndJsonObj.end() || !nodeIt->is_string())
+        {
+            return std::nullopt;
+        }
+        return std::string{constants::scopeNodePrefix} +
+               nodeIt->get_ref<const std::string&>();
+    };
+
+    auto& cablesByScope = cableTopologyMap[cableType];
+
+    for (const auto& cable : cableArray)
+    {
+        cablesByScope[constants::scopeSystem].push_back(cable);
+
+        const auto uplinkScope = getNodeScope(cable["uplink"]);
+        const auto downlinkScope = getNodeScope(cable["downlink"]);
+
+        if (uplinkScope)
+        {
+            cablesByScope[uplinkScope.value()].push_back(cable);
+        }
+
+        if (downlinkScope && downlinkScope != uplinkScope)
+        {
+            cablesByScope[downlinkScope.value()].push_back(cable);
+        }
+    }
 }
 
 void ConfigMgr::validateConfigJson(const nlohmann::json& jsonObj) const

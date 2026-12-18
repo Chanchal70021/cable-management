@@ -36,4 +36,5 @@ constexpr auto rolePassive =
 constexpr auto scopeNode0 = "com.ibm.Cables.Scope.Node0";
 constexpr auto scopeNode1 = "com.ibm.Cables.Scope.Node1";
 constexpr auto scopeSystem = "com.ibm.Cables.Scope.System";
+constexpr auto scopeNodePrefix = "com.ibm.Cables.Scope.Node";
 } // namespace cable::constants

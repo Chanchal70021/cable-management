@@ -1,8 +1,12 @@
 #pragma once
 
+#include "types.hpp"
+
 #include <nlohmann/json.hpp>
 #include <string>
 #include <string_view>
+#include <unordered_map>
+#include <vector>
 
 namespace cable
 {
@@ -13,7 +17,8 @@ namespace cable
  *
  * The JSON is parsed and validated once, in the constructor, and held for
  * the lifetime of the object. Other components obtain it through
- * getParsedJson().
+ * getParsedJson(). The cable map is built once, in the constructor, by cable
+ * type followed by scope.
  */
 class ConfigMgr
 {
@@ -64,6 +69,28 @@ class ConfigMgr
 
   private:
     /**
+     * @brief Build the cable map from the validated JSON.
+     *
+     * @note The map organizes cables by cable type followed by scope based on
+     *       the optional 'node' field present in the uplink and downlink
+     *       endpoints of each cable in the JSON configuration.
+     */
+    void buildCableMap();
+
+    /**
+     * @brief Populate the cable map with a list of cable definitions.
+     *
+     * @note Adds cables under the system scope, as well as under the specific
+     *       node scope determined by the optional 'node' field of each cable
+     *       end (uplink and downlink).
+     *
+     * @param[in] cableType   Cable type the cables belong to.
+     * @param[in] cableArray  Array of validated cable JSON objects.
+     */
+    void populateCableMap(const std::string& cableType,
+                          const nlohmann::json& cableArray);
+
+    /**
      * @brief Validate an array of cable JSON objects.
      *
      * @param[in] cableArray Array of cable JSON objects.
@@ -80,6 +107,9 @@ class ConfigMgr
     void validateMandatoryTags(const nlohmann::json& cableJson) const;
 
     nlohmann::json parsedCableJson;
+
+    // Cable map: cable JSON objects by cable type, followed by scope.
+    types::CableTopologyMap cableTopologyMap;
 };
 
 } // namespace cable
