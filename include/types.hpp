@@ -5,6 +5,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <map>
+#include <sdbusplus/message/native_types.hpp>
 #include <string>
 #include <tuple>
 #include <unordered_map>
@@ -16,6 +18,15 @@ namespace cable::types
 
 // Define a common Dbus variant type
 using DbusVariantType = std::variant<bool, uint32_t, uint64_t, std::string>;
+
+// Property name to value.
+using PropertyMap = std::map<std::string, DbusVariantType>;
+
+// Interface name to its properties.
+using InterfaceMap = std::map<std::string, PropertyMap>;
+
+// Object path to its interfaces.
+using ObjectMap = std::map<sdbusplus::message::object_path, InterfaceMap>;
 
 /**
  * @brief Represents the physical position of a BMC

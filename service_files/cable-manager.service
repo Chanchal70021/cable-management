@@ -1,5 +1,7 @@
 [Unit]
 Description=Cable Management Daemon
+Wants=mapper-wait@-xyz-openbmc_project-inventory.service
+After=mapper-wait@-xyz-openbmc_project-inventory.service
 Before=vpd-manager.service
 Wants=vpd-manager.service
 

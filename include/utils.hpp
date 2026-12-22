@@ -148,6 +148,49 @@ inline std::expected<std::string, ErrorCode> getBmcRole() noexcept
 }
 
 /**
+ * @brief Publish properties under PIM through its Notify API.
+ *
+ * The object paths in the map are full inventory paths. PIM expects them
+ * relative to the inventory root, so the root prefix is removed here.
+ *
+ * @param[in] objectMap  Object, its interface and data.
+ *
+ * @return true on success, false on failure (the reason is logged).
+ */
+inline bool callPIM(types::ObjectMap&& objectMap) noexcept
+{
+    try
+    {
+        const std::string_view root{constants::pimRootPath};
+
+        types::ObjectMap relativeMap;
+        for (auto& [path, interfaces] : objectMap)
+        {
+            std::string pathStr = path.str;
+            if (pathStr.starts_with(root))
+            {
+                pathStr.erase(0, root.size());
+            }
+            relativeMap.emplace(sdbusplus::message::object_path(pathStr),
+                                std::move(interfaces));
+        }
+
+        auto bus = sdbusplus::bus::new_default();
+        auto method = bus.new_method_call(
+            constants::pimService, constants::pimRootPath,
+            constants::pimInterface, constants::pimNotifyMethod);
+        method.append(relativeMap);
+        bus.call(method);
+    }
+    catch (const std::exception& e)
+    {
+        lg2::error("PIM Notify call failed: {ERR}", "ERR", e.what());
+        return false;
+    }
+    return true;
+}
+
+/**
  * @brief Get this BMC's position from the inventory.
  *
  * @return BMC position on success, INVALID_VALUE on failure.
