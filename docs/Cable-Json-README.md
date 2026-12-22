@@ -59,6 +59,13 @@ of it) is plugged in.
 inventory item (for example a connector or port or chassis), so that tools can
 see what each end of the cable is plugged into.
 
+**Node scope.** On multi-node systems, an end of a cable can be tagged with the
+node it connects to (see [4.8](#48-node-node-scope)). Tagging is per end, so a
+cable can connect to one node (the other end being, for example, a switch board)
+or to two different nodes. The tag is used when cables are validated for a
+scope: a node scope validates only the cables that have an end on that node, and
+the system scope validates all cables of the type.
+
 ---
 
 ## 2. File structure at a glance
@@ -74,12 +81,14 @@ see what each end of the cable is plugged into.
       interfaces
       uplink {                <- first end of the cable
         inventory_Path
+        node                  (optional)
         eeprom                (optional)
         presence { gpio }     (optional)
         association           (optional)
       }
       downlink {              <- second end of the cable
         inventory_Path
+        node                  (optional)
         eeprom                (optional)
         presence { gpio }     (optional)
         association           (optional)
@@ -144,6 +153,7 @@ always that same path with `/uplink` or `/downlink` appended.
       },
       "uplink": {
         "inventory_Path": "<cable path>/uplink",
+        "node": "<node number>",
         "eeprom": "<path to uplink EEPROM>",
         "presence": {
           "gpio": {
@@ -160,6 +170,7 @@ always that same path with `/uplink` or `/downlink` appended.
       },
       "downlink": {
         "inventory_Path": "<cable path>/downlink",
+        "node": "<node number>",
         "eeprom": "<path to downlink EEPROM>",
         "presence": {
           "gpio": {
@@ -204,6 +215,7 @@ BMC position. Each position holds a complete list of cables for that position:
         },
         "uplink": {
           "inventory_Path": "<cable path>/uplink",
+          "node": "<node number>",
           "eeprom": "<path to uplink EEPROM>",
           "presence": {
             "gpio": {
@@ -220,6 +232,7 @@ BMC position. Each position holds a complete list of cables for that position:
         },
         "downlink": {
           "inventory_Path": "<cable path>/downlink",
+          "node": "<node number>",
           "eeprom": "<path to downlink EEPROM>",
           "presence": {
             "gpio": {
@@ -310,6 +323,7 @@ Both ends use exactly the same fields.
 | Field            | Type   | Required      | Description                                                                                                                                                                                                                                 |
 | ---------------- | ------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `inventory_Path` | string | **Mandatory** | D-Bus object path for this end. It **must** be the cable's `inventory_Path` with `/uplink` or `/downlink` appended. For a cable at `/xyz/openbmc_project/inventory/cables/cdfp0`, the ends are `.../cdfp0/uplink` and `.../cdfp0/downlink`. |
+| `node`           | string | Optional      | Node this end connects to, used to decide which cables a node scope covers. Omit it for an end that is not on a node, for example a switch board end. See [4.8](#48-node-node-scope).                                                       |
 | `eeprom`         | string | Optional      | Path to an EEPROM holding VPD for **this end only**.                                                                                                                                                                                        |
 | `presence`       | object | Optional      | GPIO used to detect whether this specific end is present. See [4.6](#46-presence-uplink--downlink-level).                                                                                                                                   |
 | `association`    | object | Optional      | Links this end to another inventory item (port, connector, chassis). See [4.7](#47-association).                                                                                                                                            |
@@ -351,6 +365,54 @@ if the associated item is itself published as an inventory object.
 > phosphor-dbus-interfaces. Check that file in your build for the exact names,
 > since they must match.
 
+### 4.8 `node` (node scope)
+
+On a multi-node system, tag each end of a cable that connects to a node with
+`node`. It is used when cables are validated for a scope, to decide which cables
+a node scope covers. It does not change how the cable is published.
+
+| Field  | Type   | Required | Description                                                                                                                                                                                                |
+| ------ | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node` | string | Optional | Number of the node this end connects to (`"0"`, `"1"`, ...). It sits directly inside `uplink` or `downlink`. Omit it for an end that is not on a node, for example an end that connects to a switch board. |
+
+How the scope selects cables:
+
+| Scope requested | Cables validated                                                          |
+| --------------- | ------------------------------------------------------------------------- |
+| system          | All cables of the cable type, whether or not they have a `node` tag.      |
+| node `N`        | Every cable where the `uplink` or the `downlink` has `node` equal to `N`. |
+
+The tag is per end, not per cable, so both layouts are described the same way.
+
+A cable between a node and a switch board. Only the node end is tagged, so the
+cable is validated for the system scope and for node 0:
+
+```json
+"uplink": {
+  "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0/uplink",
+  "node": "0"
+},
+"downlink": {
+  "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0/downlink"
+}
+```
+
+A cable whose ends go to two different nodes. It is validated for the system
+scope, for node 0 and for node 1:
+
+```json
+"uplink": {
+  "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0/uplink",
+  "node": "0"
+},
+"downlink": {
+  "inventory_Path": "/xyz/openbmc_project/inventory/cables/cdfp0/downlink",
+  "node": "1"
+}
+```
+
+A cable with no `node` on either end is validated only for the system scope.
+
 ---
 
 ## 5. Rules and conventions
@@ -385,6 +447,10 @@ if the associated item is itself published as an inventory object.
     unless its cables actually differ by BMC position. When position-keyed,
     every position the system supports must have its own key, and position keys
     are strings (`"0"`, not `0`).
+11. **`node` is optional and per end.** Tag only the ends that connect to a node
+    (not, for example, a switch board end). A cable whose ends go to different
+    nodes carries a different `node` on each end. A cable with no `node` is
+    validated only for the system scope. See [4.8](#48-node-node-scope).
 
 ---
 
@@ -488,6 +554,8 @@ Before committing the JSON, check that:
       position's list for a position-keyed type).
 - [ ] Every uplink and downlink path is its cable's path followed by `/uplink`
       or `/downlink`.
+- [ ] `node`, where used, is a string inside `uplink` or `downlink`, and is only
+      on an end that connects to a node.
 - [ ] Cable-level `presence` has `Pin_name` and `value` directly; end-level
       `presence` has them inside `gpio`.
 - [ ] GPIO line names exist in the device tree.
