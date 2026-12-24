@@ -1,11 +1,14 @@
 #include "config_manager.hpp"
 
 #include "constants.hpp"
+#include "error_code.hpp"
 
+#include <expected>
 #include <format>
 #include <fstream>
 #include <optional>
 #include <phosphor-logging/lg2.hpp>
+#include <span>
 #include <stdexcept>
 
 namespace cable
@@ -86,6 +89,30 @@ void ConfigMgr::populateCableMap(const std::string& cableType,
             cablesByScope[downlinkScope.value()].push_back(cable);
         }
     }
+}
+
+std::expected<std::span<const nlohmann::json>, ErrorCode>
+    ConfigMgr::getCablesByTypeAndScope(const std::string& cableType,
+                                       const std::string& scope) const noexcept
+{
+    if (cableType.empty() || scope.empty())
+    {
+        return std::unexpected(ErrorCode::INVALID_INPUT);
+    }
+
+    const auto typeIt = cableTopologyMap.find(cableType);
+    if (typeIt == cableTopologyMap.end())
+    {
+        return std::unexpected(ErrorCode::CABLE_TYPE_NOT_FOUND);
+    }
+
+    const auto scopeIt = typeIt->second.find(scope);
+    if (scopeIt == typeIt->second.end())
+    {
+        return std::unexpected(ErrorCode::SCOPE_NOT_FOUND);
+    }
+
+    return std::span<const nlohmann::json>{scopeIt->second};
 }
 
 void ConfigMgr::validateConfigJson(const nlohmann::json& jsonObj) const

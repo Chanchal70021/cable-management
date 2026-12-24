@@ -1,8 +1,11 @@
 #pragma once
 
+#include "error_code.hpp"
 #include "types.hpp"
 
+#include <expected>
 #include <nlohmann/json.hpp>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -66,6 +69,31 @@ class ConfigMgr
     {
         return parsedCableJson;
     }
+
+    /**
+     * @brief Get the cables of a given cable type for a given scope.
+     *
+     * Every cable is part of the system scope. A cable is also part of the
+     * scope "com.ibm.Cables.Scope.Node<N>" when the 'node' field of its
+     * 'uplink' or 'downlink' is N. A cable with ends on two different nodes
+     * is returned for both node scopes. A cable with no 'node' on either end
+     * is returned for the system scope only.
+     *
+     * @param[in] cableType Cable type, i.e. the top-level JSON key (e.g.
+     *                      "CDFP").
+     * @param[in] scope     Scope string (e.g. "com.ibm.Cables.Scope.Node0").
+     *
+     * @return std::span over the JSON objects of the matching cables, valid
+     *         for the lifetime of this object, or ErrorCode on failure:
+     *           - ErrorCode::INVALID_INPUT – an input is empty.
+     *           - ErrorCode::CABLE_TYPE_NOT_FOUND – the cable type is not in
+     *             the configuration.
+     *           - ErrorCode::SCOPE_NOT_FOUND – the cable type has no cables in
+     *             the scope.
+     */
+    std::expected<std::span<const nlohmann::json>, ErrorCode>
+        getCablesByTypeAndScope(const std::string& cableType,
+                                const std::string& scope) const noexcept;
 
   private:
     /**

@@ -147,8 +147,7 @@ std::expected<bool, ErrorCode> CdfpHandler::cdfp1CableDetected() noexcept
 }
 
 types::CableValidationResults
-    CdfpHandler::validateCdfpCables([[maybe_unused]] const std::string& scope)
-        const
+    CdfpHandler::validateCdfpCables(const std::string& scope) const
 {
     // Read this BMC's own role. If the role can't be read, refuse rather than
     // assume anything.
@@ -226,11 +225,30 @@ types::CableValidationResults
         }
     }
 
-    // TODO: Validate the CDFP cables of the node and return the result of
-    // each cable.
+    const auto cablesRes = configMgr->getCablesByTypeAndScope("CDFP", scope);
+    if (!cablesRes)
+    {
+        lg2::error("Failed to retrieve CDFP cables for scope [{SCOPE}], "
+                   "reason: {ERR}.",
+                   "SCOPE", scope, "ERR",
+                   utils::getErrorCodeMsg(cablesRes.error()));
+        return {};
+    }
+
     lg2::info("CDFP cable validation for scope '{SCOPE}': implementation in "
               "progress",
               "SCOPE", scope);
+
+    const auto& cables = cablesRes.value();
+    for ([[maybe_unused]] const auto& cable : cables)
+    {
+        // TODO: For each cable, call one centralized API that validates CDFP
+        // cable (reads the presence GPIOs from the cable's JSON and builds its
+        // result: result string, uplink end and downlink end). Store each
+        // returned result in a types::CableValidationResults vector and
+        // return that vector at the end.
+    }
+
     return {};
 }
 

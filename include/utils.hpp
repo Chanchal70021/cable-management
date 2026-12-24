@@ -6,10 +6,6 @@
 
 #include <sys/wait.h>
 
-#include <gpiod.hpp>
-#include <phosphor-logging/lg2.hpp>
-#include <sdbusplus/bus.hpp>
-
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
@@ -18,7 +14,10 @@
 #include <cstring>
 #include <expected>
 #include <format>
+#include <gpiod.hpp>
 #include <memory>
+#include <phosphor-logging/lg2.hpp>
+#include <sdbusplus/bus.hpp>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -58,7 +57,9 @@ inline std::string_view getErrorCodeMsg(const ErrorCode& code) noexcept
              "failed to read or parse fieldmode u-boot variable"},
             {ErrorCode::VPD_MODE_READ_FAILED,
              "failed to read or parse vpdmode u-boot variable"},
-            {ErrorCode::UBOOT_VARIABLE_NOT_FOUND, "u-boot variable not found"}};
+            {ErrorCode::UBOOT_VARIABLE_NOT_FOUND, "u-boot variable not found"},
+            {ErrorCode::CABLE_TYPE_NOT_FOUND, "requested cable type not found"},
+            {ErrorCode::SCOPE_NOT_FOUND, "no cables found in requested scope"}};
 
     if (const auto it = errorCodeMessages.find(code);
         it != errorCodeMessages.end())
@@ -234,8 +235,8 @@ inline types::BmcPosition getBmcPosition() noexcept
  * @return GPIO value (0/1) on success, or ErrorCode on failure
  *
  */
-inline std::expected<int, ErrorCode> readGpioVal(
-    const std::string& gpioName) noexcept
+inline std::expected<int, ErrorCode>
+    readGpioVal(const std::string& gpioName) noexcept
 {
     if (gpioName.empty())
     {
@@ -295,8 +296,8 @@ inline void toLower(std::string& string) noexcept
  * with any other non-zero status, or ErrorCode::STANDARD_EXCEPTION on an
  * unexpected exception.
  */
-inline std::expected<std::vector<std::string>, ErrorCode> executeCmd(
-    const std::string& command) noexcept
+inline std::expected<std::vector<std::string>, ErrorCode>
+    executeCmd(const std::string& command) noexcept
 {
     try
     {
